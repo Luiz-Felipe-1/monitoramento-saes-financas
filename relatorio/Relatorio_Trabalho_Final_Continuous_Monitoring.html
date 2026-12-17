@@ -455,7 +455,7 @@ codigo de saida: 0</pre>
 <tr><td>Prometheus (211)</td><td>só o VirtualBox 7.2.24 (já tinha 2 CPUs)</td><td>12 travamentos, cerca de 0,7 por hora</td><td>5 travamentos de 36 a 54 s, cerca de 1,2 por hora</td></tr></table>
 <p>A VM do financeiro melhorou muito, e a do Prometheus, que só recebeu a atualização, não melhorou. Isso sugere, de forma fraca, que a redução de CPUs pesou mais que a nova versão. Mas quatro horas ainda são pouco para concluir, e o problema continua no ambiente.</p>
 <p><b>Limitação.</b> Como a VM do Prometheus também trava, o próprio servidor de monitoramento às vezes perde coletas: no intervalo da queda, 29 coletas do seu node_exporter e cerca de 77 resultados do teste HTTP, que causaram os falsos RESOLVIDO. Para um laboratório isso é aceitável; em produção, o monitoramento deveria rodar em hardware separado do sistema monitorado.</p>
-<p><b>Hipótese ainda não testada.</b> Desligar a Integridade da memória no PC deve devolver ao VirtualBox o acesso direto ao AMD-V e eliminar os travamentos. Só faremos esse teste se os travamentos continuarem nos próximos dias.</p>
+<p><b>Hipótese ainda não testada.</b> Desligar a Integridade da memória no PC deve devolver ao VirtualBox o acesso direto ao AMD-V e eliminar os travamentos.</p>
 <p><b>O que o episódio comprova.</b> Os alertas dispararam sozinhos cerca de 3 minutos depois da falha, e a volta foi notificada. Com o histórico do Prometheus e o log do kernel, conseguimos reconstruir a linha do tempo e apontar a causa horas depois. O episódio também revelou um ponto fraco real dos alertas: tratar a falta de dados como recuperação.</p>
 <h1>8. Desafios, soluções e lições aprendidas</h1>
 <table><tr><th style="width:27%">Desafio</th><th style="width:38%">Solução adotada</th><th>Lição</th></tr>
@@ -490,7 +490,6 @@ codigo de saida: 0</pre>
 <tr><td>Incidente real de 17/12</td><td>detectado em cerca de 3 min; 8 h 09 min de falha dos coletores e 6 h 55 min do site e da API</td></tr>
 <tr><td>Mensagens enviadas ao Telegram em 17/12</td><td>134, sem nenhuma falha de envio</td></tr></table>
 <p> Com isso, cumprimos o objetivo da atividade e saímos com um ambiente que o grupo pode continuar usando no próprio sistema.</p>
-<p><b>Próximos passos:</b> <code>keep_firing_for</code> contra falsos RESOLVIDO; acompanhar os travamentos e, se continuarem, testar sem a Integridade da memória; firewall na porta 9090; senha própria e HTTPS no Grafana; e logs da aplicação junto das métricas.</p>
 
 <h1 style="break-before:page">Anexo A. Capturas de tela dos painéis do Grafana</h1>
 <p>Endereço: <code>http://192.168.0.212:3000</code>, pasta <i>Gerenciador Financeiro</i>. Todas as capturas mostram as últimas 3 horas de 17/12/2026, período que inclui os testes de falha da seção 7.2.</p>
