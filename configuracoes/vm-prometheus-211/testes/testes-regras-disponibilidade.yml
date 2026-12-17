@@ -1,4 +1,7 @@
-rule_files: [instancia-fora-do-ar.yml, vm-cpu-travada.yml, banco-indisponivel.yml]
+rule_files:
+  - /etc/prometheus/rules/instancia-fora-do-ar.yml
+  - /etc/prometheus/rules/vm-cpu-travada.yml
+  - /etc/prometheus/rules/banco-indisponivel.yml
 evaluation_interval: 15s
 tests:
   - interval: 15s   # travamento de CPU: 3 coletores caem, VM segue no ar

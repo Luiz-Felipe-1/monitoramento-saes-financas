@@ -8,12 +8,9 @@ O trabalho monta monitoramento contínuo, num ambiente de teste, do gerenciador 
 
 ## Relatório
 
-| Arquivo | Conteúdo |
-|---|---|
-| [relatorio/Relatorio_Trabalho_Final_Continuous_Monitoring.pdf](relatorio/Relatorio_Trabalho_Final_Continuous_Monitoring.pdf) | Versão A |
-| [relatorio/Relatorio_Trabalho_Final_Continuous_Monitoring_B.pdf](relatorio/Relatorio_Trabalho_Final_Continuous_Monitoring_B.pdf) | Versão B, com a seção 7.3 sobre o incidente real de cerca de 8 horas |
+O relatório está em [relatorio/Relatorio_Trabalho_Final_Continuous_Monitoring.pdf](relatorio/Relatorio_Trabalho_Final_Continuous_Monitoring.pdf). Há também uma versão `.html`, com as imagens embutidas.
 
-Cada PDF tem também uma versão `.html`, com as imagens embutidas.
+Além da implantação e dos testes de falha, ele analisa um incidente real de cerca de 8 horas (seção 7.3), causado por travamentos das CPUs virtuais da VM da aplicação.
 
 ## Arquitetura
 
@@ -25,7 +22,11 @@ Cada PDF tem também uma versão `.html`, com as imagens embutidas.
 
 ## Estrutura
 
-- `configuracoes/vm-prometheus-211/`: `prometheus.yml`, `blackbox.yml`, `alertmanager.yml`, os 12 arquivos de regras de alerta em `rules/` e os testes unitários em `testes/` (rodados com `promtool test rules`).
+- `configuracoes/vm-prometheus-211/`: `prometheus.yml`, `blackbox.yml`, `alertmanager.yml`, os 12 arquivos de regras de alerta em `rules/` e os testes unitários em `testes/`, que cobrem as 14 regras em 13 cenários. Para rodar na VM do Prometheus:
+
+  ```
+  promtool test rules testes-regras-disponibilidade.yml testes-regras-desempenho-seguranca.yml
+  ```
 - `configuracoes/vm-financeiro-210/`: o `docker-compose.yml` dos coletores, a configuração do repassador nginx e um `.env.exemplo`.
 - `configuracoes/vm-grafana-212/`: o provisionamento da fonte de dados e dos dashboards.
 - `dashboards-grafana/`: os 5 dashboards exportados em JSON.

@@ -1,0 +1,155 @@
+# Testes unitários das regras que não podiam ser provocadas em produção sem risco
+# (ou cuja falha real derrubou a própria coleta). Rodar com:
+#   promtool test rules testes-regras-desempenho-seguranca.yml
+rule_files:
+  - /etc/prometheus/rules/cpu-alta.yml
+  - /etc/prometheus/rules/memoria-alta.yml
+  - /etc/prometheus/rules/disco-quase-cheio.yml
+  - /etc/prometheus/rules/frontend-indisponivel.yml
+  - /etc/prometheus/rules/backend-indisponivel.yml
+  - /etc/prometheus/rules/banco-conexoes-altas.yml
+  - /etc/prometheus/rules/backend-erros-5xx.yml
+  - /etc/prometheus/rules/backend-latencia-alta.yml
+  - /etc/prometheus/rules/backend-bloqueios-seguranca.yml
+evaluation_interval: 15s
+tests:
+  - name: "CPU a 99% por 10 min dispara CPUAlta; VM ociosa não"
+    interval: 15s
+    input_series:
+      - series: 'node_cpu_seconds_total{instance="192.168.0.212:9100",cpu="0",mode="idle"}'
+        values: '0+0.1x60'     # quase nada de tempo ocioso: CPU ~99%
+      - series: 'node_cpu_seconds_total{instance="192.168.0.211:9100",cpu="0",mode="idle"}'
+        values: '0+14x60'      # ~93% ocioso: CPU ~7%
+    alert_rule_test:
+      - eval_time: 3m
+        alertname: CPUAlta
+        exp_alerts: []         # ainda dentro do "for: 5m"
+      - eval_time: 10m
+        alertname: CPUAlta
+        exp_alerts:
+          - exp_labels: { severity: warning, instance: "192.168.0.212:9100" }
+            exp_annotations: { summary: "CPU acima de 85% em 192.168.0.212:9100" }
+
+  - name: "Memória a 90% dispara MemoriaAlta"
+    interval: 15s
+    input_series:
+      - series: 'node_memory_MemAvailable_bytes{instance="192.168.0.212:9100",job="maquinas-vm"}'
+        values: '100x40'
+      - series: 'node_memory_MemTotal_bytes{instance="192.168.0.212:9100",job="maquinas-vm"}'
+        values: '1000x40'
+    alert_rule_test:
+      - eval_time: 6m
+        alertname: MemoriaAlta
+        exp_alerts:
+          - exp_labels: { severity: warning, instance: "192.168.0.212:9100", job: maquinas-vm }
+            exp_annotations: { summary: "Memoria acima de 85% em 192.168.0.212:9100" }
+
+  - name: "Disco a 90% dispara DiscoQuaseCheio; disco a 50% não"
+    interval: 15s
+    input_series:
+      - series: 'node_filesystem_avail_bytes{instance="192.168.0.212:9100",fstype="ext4",mountpoint="/"}'
+        values: '10x40'
+      - series: 'node_filesystem_size_bytes{instance="192.168.0.212:9100",fstype="ext4",mountpoint="/"}'
+        values: '100x40'
+      - series: 'node_filesystem_avail_bytes{instance="192.168.0.211:9100",fstype="ext4",mountpoint="/"}'
+        values: '50x40'
+      - series: 'node_filesystem_size_bytes{instance="192.168.0.211:9100",fstype="ext4",mountpoint="/"}'
+        values: '100x40'
+    alert_rule_test:
+      - eval_time: 6m
+        alertname: DiscoQuaseCheio
+        exp_alerts:
+          - exp_labels: { severity: warning, instance: "192.168.0.212:9100", fstype: ext4, mountpoint: "/" }
+            exp_annotations: { summary: "Disco acima de 85% em 192.168.0.212:9100 (/)" }
+
+  - name: "Site fora por 2 min dispara FrontendIndisponivel; queda de 30 s não"
+    interval: 15s
+    input_series:
+      - series: 'probe_success{app="financeiro-frontend",instance="http://192.168.0.210:5173"}'
+        values: '0x10'
+      - series: 'probe_success{app="financeiro-backend",instance="http://192.168.0.210:5173/api/health"}'
+        values: '0 0 1x8'    # 30 s fora e volta
+    alert_rule_test:
+      - eval_time: 2m
+        alertname: FrontendIndisponivel
+        exp_alerts:
+          - exp_labels: { severity: critical, app: financeiro-frontend, instance: "http://192.168.0.210:5173" }
+            exp_annotations: { summary: "Frontend (site) do gerenciador financeiro nao responde" }
+      - eval_time: 2m
+        alertname: BackendIndisponivel
+        exp_alerts: []
+
+  - name: "API fora por 2 min dispara BackendIndisponivel"
+    interval: 15s
+    input_series:
+      - series: 'probe_success{app="financeiro-backend",instance="http://192.168.0.210:5173/api/health"}'
+        values: '0x10'
+    alert_rule_test:
+      - eval_time: 2m
+        alertname: BackendIndisponivel
+        exp_alerts:
+          - exp_labels: { severity: critical, app: financeiro-backend, instance: "http://192.168.0.210:5173/api/health" }
+            exp_annotations: { summary: "Backend (API /api/health) do gerenciador financeiro nao responde" }
+
+  - name: "90 de 100 conexões do PostgreSQL dispara BancoConexoesAltas"
+    interval: 15s
+    input_series:
+      - series: 'pg_stat_activity_count{datname="financeiro",state="active"}'
+        values: '90x40'
+      - series: 'pg_settings_max_connections'
+        values: '100x40'
+    alert_rule_test:
+      - eval_time: 6m
+        alertname: BancoConexoesAltas
+        exp_alerts:
+          - exp_labels: { severity: warning }
+            exp_annotations: { summary: "PostgreSQL usando mais de 80% das conexoes permitidas" }
+
+  - name: "50% de respostas 5xx dispara BackendErros5xx"
+    interval: 15s
+    input_series:
+      - series: 'http_request_duration_seconds_count{job="api-backend",route="/api/contas",status_code="500"}'
+        values: '0+1x60'
+      - series: 'http_request_duration_seconds_count{job="api-backend",route="/api/contas",status_code="200"}'
+        values: '0+1x60'
+    alert_rule_test:
+      - eval_time: 11m
+        alertname: BackendErros5xx
+        exp_alerts:
+          - exp_labels: { severity: critical }
+            exp_annotations: { summary: "Mais de 5% das respostas da API sao erro 5xx" }
+
+  - name: "p95 de quase 1 s dispara BackendLatenciaAlta"
+    interval: 15s
+    input_series:
+      - series: 'http_request_duration_seconds_bucket{job="api-backend",le="0.5"}'
+        values: '0x60'
+      - series: 'http_request_duration_seconds_bucket{job="api-backend",le="1"}'
+        values: '0+1x60'
+      - series: 'http_request_duration_seconds_bucket{job="api-backend",le="+Inf"}'
+        values: '0+1x60'
+    alert_rule_test:
+      - eval_time: 11m
+        alertname: BackendLatenciaAlta
+        exp_alerts:
+          - exp_labels: { severity: warning }
+            exp_annotations: { summary: "Latencia p95 da API acima de 500 ms" }
+
+  - name: "Bloqueios 429 e respostas 401 acima do limite disparam os alertas de segurança"
+    interval: 15s
+    input_series:
+      - series: 'http_request_duration_seconds_count{job="api-backend",route="/api/auth/login",status_code="429"}'
+        values: '0+10x60'    # ~0,67/s (limite 0,2/s)
+      - series: 'http_request_duration_seconds_count{job="api-backend",route="/api/contas",status_code="401"}'
+        values: '0+15x60'    # 1/s (limite 0,5/s)
+    alert_rule_test:
+      - eval_time: 11m
+        alertname: BackendMuitosBloqueios429
+        exp_alerts:
+          - exp_labels: { severity: warning }
+            exp_annotations: { summary: "Rate limit da API bloqueando muitas requisicoes (possivel abuso ou forca bruta)" }
+      - eval_time: 11m
+        alertname: BackendMuitosNaoAutenticados401
+        exp_alerts:
+          - exp_labels: { severity: warning }
+            exp_annotations: { summary: "Muitas respostas 401 na API (tentativas de acesso sem login valido)" }
