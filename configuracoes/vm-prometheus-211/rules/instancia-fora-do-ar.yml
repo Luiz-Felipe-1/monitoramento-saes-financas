@@ -1,0 +1,18 @@
+groups:
+  - name: infraestrutura
+    rules:
+      - alert: InstanciaForaDoAr
+        # Maquinas e servicos do proprio monitoramento. Os coletores da VM do financeiro tem regra propria (ColetorSemResposta).
+        expr: up{job!~"api-backend|containers-docker|banco-postgres"} == 0
+        for: 3m
+        labels: { severity: critical }
+        annotations:
+          summary: "{{ $labels.job }} fora do ar em {{ $labels.instance }}"
+      - alert: ColetorSemResposta
+        # Coletores que dependem do Docker na VM do financeiro. Coletor parado nao significa servico parado:
+        # site e API tem alertas criticos proprios (FrontendIndisponivel e BackendIndisponivel).
+        expr: up{job=~"api-backend|containers-docker|banco-postgres"} == 0
+        for: 5m
+        labels: { severity: warning }
+        annotations:
+          summary: "Coletor {{ $labels.job }} sem resposta em {{ $labels.instance }} (o serviço pode estar no ar)"

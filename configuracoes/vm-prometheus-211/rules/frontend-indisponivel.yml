@@ -1,0 +1,9 @@
+groups:
+  - name: aplicacao
+    rules:
+      - alert: FrontendIndisponivel
+        expr: probe_success{app="financeiro-frontend"} == 0
+        for: 1m
+        labels: { severity: critical }
+        annotations:
+          summary: "Frontend (site) do gerenciador financeiro nao responde"

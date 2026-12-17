@@ -1,0 +1,9 @@
+groups:
+  - name: banco-de-dados
+    rules:
+      - alert: BancoConexoesAltas
+        expr: sum(pg_stat_activity_count) / max(pg_settings_max_connections) * 100 > 80
+        for: 5m
+        labels: { severity: warning }
+        annotations:
+          summary: "PostgreSQL usando mais de 80% das conexoes permitidas"

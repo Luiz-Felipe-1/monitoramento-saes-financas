@@ -1,0 +1,66 @@
+rule_files: [instancia-fora-do-ar.yml, vm-cpu-travada.yml, banco-indisponivel.yml]
+evaluation_interval: 15s
+tests:
+  - interval: 15s   # travamento de CPU: 3 coletores caem, VM segue no ar
+    input_series:
+      - series: 'up{job="api-backend",instance="192.168.0.210:9464"}'
+        values: '0x40'
+      - series: 'up{job="containers-docker",instance="192.168.0.210:8081"}'
+        values: '0x40'
+      - series: 'up{job="banco-postgres",instance="192.168.0.210:9187"}'
+        values: '0x40'
+      - series: 'up{job="maquinas-vm",instance="192.168.0.210:9100"}'
+        values: '1x40'
+    alert_rule_test:
+      - eval_time: 3m
+        alertname: CpuVirtualTravada
+        exp_alerts:
+          - exp_labels: { severity: warning, instance: "192.168.0.210" }
+            exp_annotations: { summary: "VM do financeiro com CPU virtual travada: coletores parados, VM no ar (confira o site e a API)" }
+      - eval_time: 3m
+        alertname: InstanciaForaDoAr
+        exp_alerts: []
+      - eval_time: 4m
+        alertname: ColetorSemResposta
+        exp_alerts: []
+      - eval_time: 6m
+        alertname: BancoIndisponivel
+        exp_alerts: []
+  - interval: 15s   # VM inteira fora do ar
+    input_series:
+      - series: 'up{job="maquinas-vm",instance="192.168.0.210:9100"}'
+        values: '0x20'
+    alert_rule_test:
+      - eval_time: 4m
+        alertname: InstanciaForaDoAr
+        exp_alerts:
+          - exp_labels: { severity: critical, job: maquinas-vm, instance: "192.168.0.210:9100" }
+            exp_annotations: { summary: "maquinas-vm fora do ar em 192.168.0.210:9100" }
+  - interval: 15s   # banco fora do ar com o exporter respondendo
+    input_series:
+      - series: 'pg_up{job="banco-postgres",instance="192.168.0.210:9187"}'
+        values: '0x20'
+    alert_rule_test:
+      - eval_time: 4m
+        alertname: BancoIndisponivel
+        exp_alerts:
+          - exp_labels: { severity: critical, origem: banco, job: banco-postgres, instance: "192.168.0.210:9187" }
+            exp_annotations: { summary: "PostgreSQL do financeiro não responde ao exporter (banco fora do ar)" }
+  - interval: 15s   # exporter do banco parado (ex.: login recusado): critico so depois de 15 min
+    input_series:
+      - series: 'up{job="banco-postgres",instance="192.168.0.210:9187"}'
+        values: '0x80'
+    alert_rule_test:
+      - eval_time: 6m
+        alertname: ColetorSemResposta
+        exp_alerts:
+          - exp_labels: { severity: warning, job: banco-postgres, instance: "192.168.0.210:9187" }
+            exp_annotations: { summary: "Coletor banco-postgres sem resposta em 192.168.0.210:9187 (o serviço pode estar no ar)" }
+      - eval_time: 10m
+        alertname: BancoIndisponivel
+        exp_alerts: []
+      - eval_time: 16m
+        alertname: BancoIndisponivel
+        exp_alerts:
+          - exp_labels: { severity: critical, origem: exporter, job: banco-postgres, instance: "192.168.0.210:9187" }
+            exp_annotations: { summary: "Exporter do PostgreSQL sem resposta há 15 min: não dá para confirmar que o banco está no ar" }

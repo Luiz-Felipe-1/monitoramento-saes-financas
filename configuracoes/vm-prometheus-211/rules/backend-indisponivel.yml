@@ -1,0 +1,9 @@
+groups:
+  - name: aplicacao
+    rules:
+      - alert: BackendIndisponivel
+        expr: probe_success{app="financeiro-backend"} == 0
+        for: 1m
+        labels: { severity: critical }
+        annotations:
+          summary: "Backend (API /api/health) do gerenciador financeiro nao responde"

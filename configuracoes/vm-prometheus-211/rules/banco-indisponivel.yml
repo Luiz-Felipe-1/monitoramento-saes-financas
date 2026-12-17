@@ -1,0 +1,18 @@
+groups:
+  - name: banco-de-dados
+    rules:
+      - alert: BancoIndisponivel
+        # O exporter responde e informa que o banco nao aceita conexao.
+        expr: pg_up == 0
+        for: 3m
+        labels: { severity: critical, origem: banco }
+        annotations:
+          summary: "PostgreSQL do financeiro não responde ao exporter (banco fora do ar)"
+      - alert: BancoIndisponivel
+        # O exporter nem coleta (ex.: login recusado, quando pg_up deixa de existir). Espera maior porque
+        # travamentos de CPU da VM derrubam o exporter por alguns minutos sem afetar o banco.
+        expr: up{job="banco-postgres"} == 0
+        for: 15m
+        labels: { severity: critical, origem: exporter }
+        annotations:
+          summary: "Exporter do PostgreSQL sem resposta há 15 min: não dá para confirmar que o banco está no ar"

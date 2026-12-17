@@ -1,0 +1,9 @@
+groups:
+  - name: infraestrutura
+    rules:
+      - alert: CPUAlta
+        expr: 100 - (avg by (instance) (rate(node_cpu_seconds_total{mode="idle"}[2m])) * 100) > 85
+        for: 5m
+        labels: { severity: warning }
+        annotations:
+          summary: "CPU acima de 85% em {{ $labels.instance }}"

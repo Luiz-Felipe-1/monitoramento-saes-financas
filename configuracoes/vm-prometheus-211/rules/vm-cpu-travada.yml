@@ -1,0 +1,13 @@
+groups:
+  - name: virtualizacao
+    rules:
+      - alert: CpuVirtualTravada
+        # Assinatura observada em 17/12/2026: os tres coletores que dependem do Docker caem juntos
+        # enquanto o node_exporter da mesma VM segue respondendo. Coincide com "rcu stall"/"soft lockup" no kernel da VM.
+        expr: |
+          count(up{job=~"api-backend|containers-docker|banco-postgres", instance=~"192\\.168\\.0\\.210:.*"} == 0) == 3
+          and on() up{job="maquinas-vm", instance="192.168.0.210:9100"} == 1
+        for: 2m
+        labels: { severity: warning, instance: "192.168.0.210" }
+        annotations:
+          summary: "VM do financeiro com CPU virtual travada: coletores parados, VM no ar (confira o site e a API)"

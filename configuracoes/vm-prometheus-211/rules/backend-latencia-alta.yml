@@ -1,0 +1,9 @@
+groups:
+  - name: api
+    rules:
+      - alert: BackendLatenciaAlta
+        expr: histogram_quantile(0.95, sum by (le) (rate(http_request_duration_seconds_bucket{job="api-backend"}[5m]))) > 0.5
+        for: 5m
+        labels: { severity: warning }
+        annotations:
+          summary: "Latencia p95 da API acima de 500 ms"

@@ -1,0 +1,9 @@
+groups:
+  - name: infraestrutura
+    rules:
+      - alert: MemoriaAlta
+        expr: (1 - node_memory_MemAvailable_bytes / node_memory_MemTotal_bytes) * 100 > 85
+        for: 5m
+        labels: { severity: warning }
+        annotations:
+          summary: "Memoria acima de 85% em {{ $labels.instance }}"

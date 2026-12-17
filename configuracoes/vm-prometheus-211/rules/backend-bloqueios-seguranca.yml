@@ -1,0 +1,15 @@
+groups:
+  - name: seguranca
+    rules:
+      - alert: BackendMuitosBloqueios429
+        expr: sum(rate(http_request_duration_seconds_count{job="api-backend",status_code="429"}[5m])) > 0.2
+        for: 5m
+        labels: { severity: warning }
+        annotations:
+          summary: "Rate limit da API bloqueando muitas requisicoes (possivel abuso ou forca bruta)"
+      - alert: BackendMuitosNaoAutenticados401
+        expr: sum(rate(http_request_duration_seconds_count{job="api-backend",status_code="401"}[5m])) > 0.5
+        for: 5m
+        labels: { severity: warning }
+        annotations:
+          summary: "Muitas respostas 401 na API (tentativas de acesso sem login valido)"

@@ -1,0 +1,9 @@
+groups:
+  - name: infraestrutura
+    rules:
+      - alert: DiscoQuaseCheio
+        expr: 100 - (node_filesystem_avail_bytes{fstype=~"ext4|xfs"} * 100 / node_filesystem_size_bytes{fstype=~"ext4|xfs"}) > 85
+        for: 5m
+        labels: { severity: warning }
+        annotations:
+          summary: "Disco acima de 85% em {{ $labels.instance }} ({{ $labels.mountpoint }})"

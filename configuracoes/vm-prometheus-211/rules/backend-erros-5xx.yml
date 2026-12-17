@@ -1,0 +1,9 @@
+groups:
+  - name: api
+    rules:
+      - alert: BackendErros5xx
+        expr: sum(rate(http_request_duration_seconds_count{job="api-backend",status_code=~"5.."}[5m])) / sum(rate(http_request_duration_seconds_count{job="api-backend"}[5m])) > 0.05
+        for: 5m
+        labels: { severity: critical }
+        annotations:
+          summary: "Mais de 5% das respostas da API sao erro 5xx"

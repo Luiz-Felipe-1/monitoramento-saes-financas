@@ -1,0 +1,28 @@
+route:
+  receiver: padrao
+  group_by: [alertname, instance]
+  group_wait: 30s
+  group_interval: 5m
+  repeat_interval: 3h
+  routes:
+    - matchers: [severity="critical"]
+      receiver: padrao
+      repeat_interval: 1h
+inhibit_rules:
+  - source_matchers: [alertname="CpuVirtualTravada"]
+    target_matchers: [alertname="ColetorSemResposta"]
+  - source_matchers: [severity="critical"]
+    target_matchers: [severity="warning"]
+    equal: [alertname, instance]
+receivers:
+  - name: padrao
+    telegram_configs:
+      - bot_token_file: /etc/prometheus/telegram_token
+        chat_id: <ID_DO_CHAT_TELEGRAM>
+        send_resolved: true
+        parse_mode: HTML
+        message: |-
+          {{ if eq .Status "firing" }}{{ if eq .CommonLabels.severity "warning" }}🟡 <b>AVISO</b>{{ else }}🔴 <b>ALERTA</b>{{ end }}{{ else }}✅ <b>RESOLVIDO</b>{{ end }}
+          {{ range .Alerts }}<b>{{ .Labels.alertname }}</b> ({{ .Labels.severity }})
+          {{ .Annotations.summary }}
+          {{ end }}
